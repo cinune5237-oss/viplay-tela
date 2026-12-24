@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <!-- Aumente este número a cada mudança, para os aparelhos baixarem a tela nova. -->
-<meta name="viplay-tela" content="1">
+<meta name="viplay-tela" content="2">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ViPlay</title>
@@ -252,7 +252,7 @@
     <button data-tipo="filmes">Filmes</button>
     <button data-tipo="series">Séries</button>
     <button data-tipo="favoritos">Favoritos</button>
-    <button id="sair">Sair</button>
+    <button id="sair">Fechar app</button>
   </nav>
   <header>
     <input id="busca" placeholder="Buscar" aria-label="Buscar">
@@ -854,11 +854,18 @@ $('form').onsubmit = async e => {
   }
 };
 
-$('sair').onclick = () => {
+function sairDaConta() {
   parar(); tipo = 'inicio';
   localStorage.removeItem('conta'); localStorage.removeItem('recentes'); $('form').reset();
   guardado('readwrite', s => s.clear());
   mostrar(false);
+}
+// Fecha o app, perguntando antes. A conta continua salva para a próxima abertura.
+$('sair').onclick = () => {
+  if (window.Android?.fechar) return Android.fechar();
+  // APK antigo, sem essa função: o Voltar da tela inicial já pergunta.
+  if (window.Android) return avisar('Para fechar, aperte Voltar na tela inicial');
+  if (confirm('Fechar o ViPlay?')) window.close();
 };
 let espera;
 $('busca').oninput = () => { clearTimeout(espera); espera = setTimeout(() => { limite = 60; desenharCanais(); }, 200); };
@@ -2087,7 +2094,15 @@ abrirSerie = abrirFichaSerie;
       fecharFicha();
       $('recarregar').click();
     };
-    ajustes.append(qualidade, assistidos, listas);
+    // Apaga o acesso salvo: pede um segundo OK para não sair sem querer.
+    const conta = criar('button', '', 'Sair da conta');
+    let confirmou = false;
+    conta.onclick = () => {
+      if (!confirmou) { confirmou = true; conta.textContent = 'Aperte de novo para sair da conta'; return; }
+      fecharFicha();
+      sairDaConta();
+    };
+    ajustes.append(qualidade, assistidos, listas, conta);
     conteudo.append(volta, criar('h1', '', 'Configurações'), selos, ajustes);
     $('ficha').replaceChildren(conteudo);
     $('ficha').hidden = false;
