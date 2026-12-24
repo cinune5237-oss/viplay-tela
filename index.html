@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <!-- Aumente este número a cada mudança, para os aparelhos baixarem a tela nova. -->
-<meta name="viplay-tela" content="2">
+<meta name="viplay-tela" content="3">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ViPlay</title>
@@ -229,6 +229,15 @@
 <style>
   /* Conta já salva: abre direto, sem mostrar os dados de acesso. */
   html.entrando #login{visibility:hidden}
+  /* TV e telas largas: os três campos lado a lado, para caber sem rolar. */
+  @media (min-width:700px){
+    #form{max-width:860px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px 16px;padding:26px 30px}
+    #form>*{grid-column:1/-1}
+    #form>label{grid-column:auto;min-width:0}
+    #form>#ver-senha{grid-column:3;justify-self:start}
+    #form>#entrar{justify-self:center;min-width:300px}
+    #form>.versao{justify-self:center}
+  }
   html.entrando body::after{content:"VIPLAY\A Carregando...";white-space:pre;position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;text-align:center;line-height:2;font-size:24px;font-weight:800;color:#F4F5FB;background:#090A14}
 </style>
 <script>if (localStorage.getItem('conta')) document.documentElement.classList.add('entrando');</script>
@@ -240,7 +249,6 @@
     <label>Senha<input id="senha" type="password" autocomplete="off"></label>
     <div class="erro" id="erro" role="alert"></div>
     <button class="forte" id="entrar">Entrar</button>
-    <div class="nota">Para testar sem servidor, digite 0000 no código e deixe o resto em branco.</div>
   </form>
 </div>
 
@@ -821,14 +829,34 @@ async function programacao(canal) {
 
 function mostrar(logado) { $('login').hidden = logado; $('app').hidden = !logado; }
 
+// Cadastro online dos servidores: {"código": "endereço"}. Muda sem instalar APK novo.
+// Sem internet ou com o arquivo errado, vale o último cadastro lido e o que veio no app.
+const CADASTRO = 'https://raw.githubusercontent.com/cinune5237-oss/viplay-tela/main/provedores.json';
+function usarCadastro(lista) {
+  const validos = Object.entries(lista || {}).filter(([codigo, endereco]) =>
+    /^\d{1,8}$/.test(codigo) && typeof endereco === 'string' && /^https?:\/\/\S+$/i.test(endereco.trim()));
+  window.provedores = {...window.provedores, ...Object.fromEntries(validos.map(([c, d]) => [c, d.trim().replace(/\/+$/, '')]))};
+  return validos.length;
+}
+try { usarCadastro(JSON.parse(localStorage.getItem('servidores'))); } catch {}
+async function atualizarCadastro() {
+  try {
+    const r = await fetch(CADASTRO, {cache: 'no-store', signal: AbortSignal.timeout(4000)});
+    if (!r.ok) return;
+    const lista = await r.json();
+    if (usarCadastro(lista)) localStorage.setItem('servidores', JSON.stringify(lista));
+  } catch {}
+}
+
 $('form').onsubmit = async e => {
   e.preventDefault();
   $('erro').textContent = '';
   let dns = $('dns').value.trim().replace(/\/+$/, '');
-  // Codigo do provedor -> endereco escondido do servidor.
-  const provedores = window.provedores || {};
   $('entrar').disabled = true; $('entrar').textContent = 'Carregando canais...';
   try {
+    // Codigo do provedor -> endereco escondido do servidor.
+    if (/^\d+$/.test(dns) && dns !== '0000') await atualizarCadastro();
+    const provedores = window.provedores || {};
     if (dns === '0000') { dados = demo; base = null; }
     else if (/^\d+$/.test(dns) && !provedores[dns]) throw new Error('Código de provedor não encontrado.');
     else {
