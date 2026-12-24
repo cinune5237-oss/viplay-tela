@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <!-- Aumente este número a cada mudança, para os aparelhos baixarem a tela nova. -->
-<meta name="viplay-tela" content="3">
+<meta name="viplay-tela" content="4">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ViPlay</title>
@@ -1291,7 +1291,8 @@ if (window.Android) {
         // Quem está na mesma linha (ou coluna) ganha de quem está fora dela.
         const vao = horizontal ? Math.max(0, b.top - a.bottom, a.top - b.bottom) : Math.max(0, b.left - a.right, a.left - b.right);
         if (!horizontal && vao > 120) continue; // cima/baixo não pula para outra coluna
-        if (horizontal && vao > 60 && opcoes !== todos) continue; // dentro da lista, só na mesma linha
+        // Esquerda e direita nunca mudam de linha; só a passagem entre o menu lateral e o conteúdo é livre.
+        if (horizontal && vao > 0 && !!el.closest('#abas') === !!foco.closest('#abas')) continue;
         const desvio = horizontal ? Math.abs(b.top - a.top) : Math.abs(b.left - a.left);
         const nota = Math.max(0, frente) + vao * 8 + desvio * 0.2;
         if (nota < menor) { menor = nota; melhor = el; }
