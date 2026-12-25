@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <!-- Aumente este número a cada mudança, para os aparelhos baixarem a tela nova. -->
-<meta name="viplay-tela" content="5">
+<meta name="viplay-tela" content="6">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ViPlay</title>
@@ -2138,7 +2138,18 @@ abrirSerie = abrirFichaSerie;
       ajustes.append(atualizar);
     }
     ajustes.append(conta);
-    conteudo.append(volta, criar('h1', '', 'Configurações'), selos, ajustes);
+    // Dados da conta: só usuário e vencimento. O endereço do servidor e a senha não aparecem.
+    const acesso = criar('div', 'selos');
+    if (base) {
+      const vencimento = criar('b', '', 'Vencimento: consultando...');
+      acesso.append(criar('b', '', 'Usuário: ' + decodeURIComponent(base.u)), vencimento);
+      pedir(api).then(r => {
+        if (!r.user_info) throw new Error();
+        const fim = Number(r.user_info.exp_date);
+        vencimento.textContent = 'Vencimento: ' + (fim ? new Date(fim * 1000).toLocaleDateString('pt-BR') : 'sem data');
+      }).catch(() => { vencimento.textContent = 'Vencimento: não foi possível consultar'; });
+    }
+    conteudo.append(volta, criar('h1', '', 'Configurações'), selos, acesso, ajustes);
     $('ficha').replaceChildren(conteudo);
     $('ficha').hidden = false;
     document.documentElement.classList.add('ficha');
